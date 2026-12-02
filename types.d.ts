@@ -194,3 +194,11 @@ interface PositionSummary {
     avgOpenRate: number
     isBuy: boolean
 }
+
+/** Context required to validate deterministic BUY risk guards before execution */
+interface BuyRiskContext {
+    availableCash: number
+    remainingCash: number
+    instrumentMap: InstrumentMap
+    marketRate?: EtoroRate
+}

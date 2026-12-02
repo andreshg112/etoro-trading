@@ -41,7 +41,7 @@ function main() {
         console.log('  Received rates for ' + ratesData.rates.length + ' instruments.')
 
         // 3. Fetch historical candles for each instrument
-        console.log('Step 3/6: Fetching historical candles (20 hourly)...')
+        console.log('Step 3/6: Fetching historical candles (20 daily)...')
         var candlesMap = fetchCandlesMap(instrumentMap)
 
         // 4. Fetch portfolio (P&L, positions, cash)
@@ -67,6 +67,8 @@ function main() {
             aiDecision,
             portfolioData.botPortfolio.clientPortfolio.positions ?? [],
             instrumentMap,
+            portfolioData.availableCash,
+            ratesData,
         )
 
         console.log('=== Execution Complete ===')
@@ -103,7 +105,7 @@ function buildInstrumentMap() {
 }
 
 /**
- * Fetches 20 hourly OHLCV candles for every instrument in the map.
+ * Fetches 20 daily OHLCV candles for every instrument in the map.
  * Instruments that fail are logged and skipped.
  * @param {InstrumentMap} instrumentMap
  * @returns {CandlesMap}
@@ -164,13 +166,12 @@ function getBotPortfolio(instrumentMap) {
 }
 
 /**
- * Executes a single BUY action from Gemini.
+ * Executes a single BUY action from Gemini after enforcing deterministic risk guards.
  * @param {GeminiAction} action
+ * @param {BuyRiskContext} riskContext
  */
-function executeBuy(action) {
-    if (!action.instrumentId) {
-        throw new Error('Missing instrumentId for BUY action')
-    }
+function executeBuy(action, riskContext) {
+    validateBuyRiskGuards(action, riskContext)
     var result = openPosition(
         /** @type {number} */ (action.instrumentId),
         /** @type {number} */ (action.amount),
@@ -225,8 +226,10 @@ function executeSellClose(action, botPositions, instrumentMap) {
  * @param {GeminiDecision} decision - Gemini's parsed JSON response
  * @param {EtoroPosition[]} botPositions - Filtered list of positions managed by the bot
  * @param {InstrumentMap} instrumentMap - Maps ticker symbols to eToro instrument IDs
+ * @param {number} [availableCash=0] - Available account cash for BUY risk guard enforcement
+ * @param {EtoroRatesResponse} [ratesData] - Live market rates for SL/TP bracket validation
  */
-function executeDecision(decision, botPositions, instrumentMap) {
+function executeDecision(decision, botPositions, instrumentMap, availableCash, ratesData) {
     if (!decision || !decision.actions || decision.actions.length === 0) {
         console.log('  No actions recommended. Holding current positions.')
         if (decision && decision.analysis) {
@@ -237,13 +240,26 @@ function executeDecision(decision, botPositions, instrumentMap) {
 
     console.log('  Analysis: ' + decision.analysis)
 
+    var cashBudget = typeof availableCash === 'number' ? availableCash : 0
+    var remainingCash = cashBudget
+    var rates = ratesData && Array.isArray(ratesData.rates) ? ratesData.rates : []
+
     decision.actions.forEach(function (action) {
         console.log('  -> ' + action.type + ' ' + action.symbol + ' | Reason: ' + action.reason)
         console.log('     Action payload received: ' + JSON.stringify(action))
 
         try {
             if (action.type === 'BUY') {
-                executeBuy(action)
+                var marketRate = rates.find(function (r) {
+                    return r.instrumentID === action.instrumentId
+                })
+                executeBuy(action, {
+                    availableCash: cashBudget,
+                    remainingCash: remainingCash,
+                    instrumentMap: instrumentMap,
+                    marketRate: marketRate,
+                })
+                remainingCash -= /** @type {number} */ (action.amount)
             } else if (action.type === 'SELL_CLOSE') {
                 executeSellClose(action, botPositions, instrumentMap)
             } else {

@@ -82,7 +82,9 @@ function runTests() {
                     ],
                 },
                 [],
-                {},
+                { VOO: 1234 },
+                10000,
+                { rates: [{ instrumentID: 1234, ask: 500, bid: 499.5, lastExecution: 499.8 }] },
             )
             var log = getLogText()
             assertContains(log, 'BUY')
@@ -200,12 +202,16 @@ function runTests() {
                             symbol: 'VOO',
                             instrumentId: 1234,
                             amount: 200,
+                            stopLossRate: 480,
+                            takeProfitRate: 520,
                             reason: 'Buy the dip',
                         },
                     ],
                 },
                 [{ positionId: 9001, instrumentId: 7777 }],
-                { JNJ: 7777 },
+                { JNJ: 7777, VOO: 1234 },
+                10000,
+                { rates: [{ instrumentID: 1234, ask: 500, bid: 499.5, lastExecution: 499.8 }] },
             )
             var log = getLogText()
             assertContains(log, 'SELL_CLOSE')
@@ -237,16 +243,146 @@ function runTests() {
                             type: 'BUY',
                             symbol: 'VOO',
                             instrumentId: 1234,
-                            amount: 999999,
-                            reason: 'Should fail',
+                            amount: 500,
+                            stopLossRate: 480,
+                            takeProfitRate: 520,
+                            reason: 'Should fail at eToro API',
                         },
                     ],
                 },
                 [],
-                {},
+                { VOO: 1234 },
+                10000,
+                { rates: [{ instrumentID: 1234, ask: 500, bid: 499.5, lastExecution: 499.8 }] },
             )
             var log = getLogText()
             assertContains(log, 'EXECUTION ERROR')
+        })
+    })
+
+    describe('executeDecision — BUY risk guards', () => {
+        it('Should block BUY exceeding 10% of available cash without calling eToro', () => {
+            resetMocks()
+            registerMockResponse('demo/market-open-orders', 200, { orderForOpen: { orderID: 999 } })
+
+            executeDecision(
+                {
+                    analysis: 'Aggressive bet',
+                    actions: [
+                        {
+                            type: 'BUY',
+                            symbol: 'VOO',
+                            instrumentId: 1234,
+                            amount: 1500,
+                            stopLossRate: 480,
+                            takeProfitRate: 520,
+                            reason: '15% allocation violates 10% cap',
+                        },
+                    ],
+                },
+                [],
+                { VOO: 1234 },
+                10000,
+                { rates: [{ instrumentID: 1234, ask: 500, bid: 499.5, lastExecution: 499.8 }] },
+            )
+
+            var openReqs = capturedRequests.filter(function (r) {
+                return r.url.includes('market-open-orders')
+            })
+            assertEqual(openReqs.length, 0)
+            var log = getLogText()
+            assertContains(log, 'EXECUTION ERROR')
+            assertContains(log, 'RISK GUARD REJECTED')
+        })
+
+        it('Should block BUY with invalid SL/TP bracket against live ask', () => {
+            resetMocks()
+            registerMockResponse('demo/market-open-orders', 200, { orderForOpen: { orderID: 999 } })
+
+            executeDecision(
+                {
+                    analysis: 'Bad bracket',
+                    actions: [
+                        {
+                            type: 'BUY',
+                            symbol: 'VOO',
+                            instrumentId: 1234,
+                            amount: 500,
+                            stopLossRate: 505,
+                            takeProfitRate: 520,
+                            reason: 'SL above live ask 500',
+                        },
+                    ],
+                },
+                [],
+                { VOO: 1234 },
+                10000,
+                { rates: [{ instrumentID: 1234, ask: 500, bid: 499.5, lastExecution: 499.8 }] },
+            )
+
+            assertEqual(capturedRequests.length, 0)
+            assertContains(getLogText(), 'must be below live ask')
+        })
+
+        it('Should block BUY for unmapped symbol/instrumentId', () => {
+            resetMocks()
+            registerMockResponse('demo/market-open-orders', 200, { orderForOpen: { orderID: 999 } })
+
+            executeDecision(
+                {
+                    analysis: 'Hallucinated asset',
+                    actions: [
+                        {
+                            type: 'BUY',
+                            symbol: 'FAKE',
+                            instrumentId: 8888,
+                            amount: 500,
+                            stopLossRate: 90,
+                            takeProfitRate: 110,
+                            reason: 'Not in watchlist',
+                        },
+                    ],
+                },
+                [],
+                { VOO: 1234 },
+                10000,
+                { rates: [] },
+            )
+
+            assertEqual(capturedRequests.length, 0)
+            assertContains(getLogText(), 'Instrument mismatch or unmapped symbol')
+        })
+
+        it('Should track cumulative remainingCash across sequential BUYs', () => {
+            resetMocks()
+            registerMockResponse('demo/market-open-orders', 200, { orderForOpen: { orderID: 999 } })
+
+            var elevenBuys = []
+            for (var i = 0; i < 11; i++) {
+                elevenBuys.push({
+                    type: 'BUY',
+                    symbol: 'VOO',
+                    instrumentId: 1234,
+                    amount: 1000,
+                    stopLossRate: 480,
+                    takeProfitRate: 520,
+                    reason: 'Sequential 10% buy #' + (i + 1),
+                })
+            }
+
+            executeDecision(
+                { analysis: 'Batch of 11 buys', actions: elevenBuys },
+                [],
+                { VOO: 1234 },
+                10000,
+                { rates: [{ instrumentID: 1234, ask: 500, bid: 499.5, lastExecution: 499.8 }] },
+            )
+
+            var openReqs = capturedRequests.filter(function (r) {
+                return r.url.includes('market-open-orders')
+            })
+            assertEqual(openReqs.length, 10)
+            assertContains(getLogText(), 'exceeds remaining available cash')
         })
     })
 

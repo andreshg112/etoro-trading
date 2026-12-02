@@ -2,7 +2,7 @@
  * Unit tests for Validator.js — validateEtoroSearch, validateEtoroRates,
  * validateEtoroCandles, validateEtoroPortfolio, validateEtoroPositions,
  * validateEtoroOpenOrder, validateEtoroCloseOrder, validateGeminiDecision,
- * normalizePosition
+ * validateBuyRiskGuards, normalizePosition
  *
  * To run this file alone: node tests/Validator.test.js
  */
@@ -809,6 +809,238 @@ function runTests() {
             assertEqual(result.stopLossRate, 80)
             assertEqual(result.takeProfitRate, 70)
             assertEqual(result.pnL, -10)
+        })
+    })
+
+    describe('validateBuyRiskGuards — passing cases', () => {
+        var validContext = {
+            availableCash: 10000,
+            remainingCash: 10000,
+            instrumentMap: { VOO: 1234 },
+            marketRate: { instrumentID: 1234, ask: 500, bid: 499.5, lastExecution: 499.8 },
+        }
+
+        it('Should accept a valid BUY within 10% cap and SL < ask < TP', () => {
+            validateBuyRiskGuards(
+                {
+                    type: 'BUY',
+                    symbol: 'VOO',
+                    instrumentId: 1234,
+                    amount: 500,
+                    stopLossRate: 480,
+                    takeProfitRate: 520,
+                    reason: 'Valid swing entry',
+                },
+                validContext,
+            )
+        })
+
+        it('Should accept exact 10% capital allocation boundary', () => {
+            validateBuyRiskGuards(
+                {
+                    type: 'BUY',
+                    symbol: 'VOO',
+                    instrumentId: 1234,
+                    amount: 1000,
+                    stopLossRate: 480,
+                    takeProfitRate: 520,
+                    reason: 'Exact 10% cap',
+                },
+                validContext,
+            )
+        })
+
+        it('Should accept valid BUY when marketRate is omitted (still enforcing SL < TP)', () => {
+            validateBuyRiskGuards(
+                {
+                    type: 'BUY',
+                    symbol: 'VOO',
+                    instrumentId: 1234,
+                    amount: 500,
+                    stopLossRate: 480,
+                    takeProfitRate: 520,
+                    reason: 'No live rate provided',
+                },
+                {
+                    availableCash: 10000,
+                    remainingCash: 10000,
+                    instrumentMap: { VOO: 1234 },
+                },
+            )
+        })
+    })
+
+    describe('validateBuyRiskGuards — failing cases', () => {
+        var baseContext = {
+            availableCash: 10000,
+            remainingCash: 10000,
+            instrumentMap: { VOO: 1234 },
+            marketRate: { instrumentID: 1234, ask: 500, bid: 499.5, lastExecution: 499.8 },
+        }
+
+        it('Should reject BUY exceeding 10% of availableCash', () => {
+            assertThrows(
+                () =>
+                    validateBuyRiskGuards(
+                        {
+                            type: 'BUY',
+                            symbol: 'VOO',
+                            instrumentId: 1234,
+                            amount: 1001,
+                            stopLossRate: 480,
+                            takeProfitRate: 520,
+                            reason: 'Oversized',
+                        },
+                        baseContext,
+                    ),
+                'RISK GUARD REJECTED',
+            )
+        })
+
+        it('Should reject BUY when availableCash is zero or negative', () => {
+            assertThrows(
+                () =>
+                    validateBuyRiskGuards(
+                        {
+                            type: 'BUY',
+                            symbol: 'VOO',
+                            instrumentId: 1234,
+                            amount: 100,
+                            stopLossRate: 480,
+                            takeProfitRate: 520,
+                            reason: 'No cash',
+                        },
+                        {
+                            availableCash: 0,
+                            remainingCash: 0,
+                            instrumentMap: { VOO: 1234 },
+                        },
+                    ),
+                'RISK GUARD REJECTED',
+            )
+        })
+
+        it('Should reject BUY exceeding remainingCash across cumulative buys', () => {
+            assertThrows(
+                () =>
+                    validateBuyRiskGuards(
+                        {
+                            type: 'BUY',
+                            symbol: 'VOO',
+                            instrumentId: 1234,
+                            amount: 800,
+                            stopLossRate: 480,
+                            takeProfitRate: 520,
+                            reason: 'Exceeds remaining cash',
+                        },
+                        {
+                            availableCash: 10000,
+                            remainingCash: 500,
+                            instrumentMap: { VOO: 1234 },
+                            marketRate: baseContext.marketRate,
+                        },
+                    ),
+                'exceeds remaining available cash',
+            )
+        })
+
+        it('Should reject BUY for symbol not in instrumentMap', () => {
+            assertThrows(
+                () =>
+                    validateBuyRiskGuards(
+                        {
+                            type: 'BUY',
+                            symbol: 'HALLUCINATED',
+                            instrumentId: 1234,
+                            amount: 500,
+                            stopLossRate: 480,
+                            takeProfitRate: 520,
+                            reason: 'Unlisted ticker',
+                        },
+                        baseContext,
+                    ),
+                'Instrument mismatch or unmapped symbol',
+            )
+        })
+
+        it('Should reject BUY when instrumentId mismatches instrumentMap', () => {
+            assertThrows(
+                () =>
+                    validateBuyRiskGuards(
+                        {
+                            type: 'BUY',
+                            symbol: 'VOO',
+                            instrumentId: 9999,
+                            amount: 500,
+                            stopLossRate: 480,
+                            takeProfitRate: 520,
+                            reason: 'Wrong ID',
+                        },
+                        baseContext,
+                    ),
+                'Instrument mismatch',
+            )
+        })
+
+        it('Should reject BUY when stopLossRate >= takeProfitRate', () => {
+            assertThrows(
+                () =>
+                    validateBuyRiskGuards(
+                        {
+                            type: 'BUY',
+                            symbol: 'VOO',
+                            instrumentId: 1234,
+                            amount: 500,
+                            stopLossRate: 520,
+                            takeProfitRate: 520,
+                            reason: 'Inverted bracket',
+                        },
+                        {
+                            availableCash: 10000,
+                            remainingCash: 10000,
+                            instrumentMap: { VOO: 1234 },
+                        },
+                    ),
+                'strictly less than takeProfitRate',
+            )
+        })
+
+        it('Should reject BUY when stopLossRate >= live ask', () => {
+            assertThrows(
+                () =>
+                    validateBuyRiskGuards(
+                        {
+                            type: 'BUY',
+                            symbol: 'VOO',
+                            instrumentId: 1234,
+                            amount: 500,
+                            stopLossRate: 500,
+                            takeProfitRate: 520,
+                            reason: 'SL at ask',
+                        },
+                        baseContext,
+                    ),
+                'must be below live ask',
+            )
+        })
+
+        it('Should reject BUY when takeProfitRate <= live ask', () => {
+            assertThrows(
+                () =>
+                    validateBuyRiskGuards(
+                        {
+                            type: 'BUY',
+                            symbol: 'VOO',
+                            instrumentId: 1234,
+                            amount: 500,
+                            stopLossRate: 480,
+                            takeProfitRate: 500,
+                            reason: 'TP at ask',
+                        },
+                        baseContext,
+                    ),
+                'must be above live ask',
+            )
         })
     })
 
