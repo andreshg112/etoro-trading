@@ -16,12 +16,14 @@ import {
 } from './testUtils.js'
 import {
     DEFAULT_MODEL,
+    DEFAULT_TIMEOUT_SECONDS,
     assertApprovedModel,
     isAllowedStagedPath,
     buildReadOnlyPolicy,
     scrubEnvironment,
     parseNdjsonFinalText,
     buildPrompt,
+    formatSpawnError,
 } from '../scripts/opencode-run.mjs'
 
 function runTests() {
@@ -140,6 +142,21 @@ function runTests() {
             const review = buildPrompt('review', '.opencode-input/pr.diff', null)
             assertContains(review, '.opencode-input/pr.diff')
             assertContains(review, 'untrusted input')
+        })
+    })
+
+    describe('defaults and formatSpawnError', () => {
+        it('Should default timeout to 600s and format ETIMEDOUT clearly', () => {
+            assertEqual(DEFAULT_TIMEOUT_SECONDS, 600)
+
+            const timeoutErr = Object.assign(new Error('spawnSync ETIMEDOUT'), {
+                code: 'ETIMEDOUT',
+            })
+            const formatted = formatSpawnError(timeoutErr, 'review', 600)
+            assertContains(formatted.message, 'OpenCode review timed out after 600s')
+
+            const otherErr = new Error('ENOENT')
+            assertEqual(formatSpawnError(otherErr, 'critique', 120).message, 'ENOENT')
         })
     })
 
