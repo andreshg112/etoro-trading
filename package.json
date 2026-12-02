@@ -9,6 +9,8 @@
         "lint:fix": "eslint . --fix",
         "typecheck": "tsc -p jsconfig.json --noEmit",
         "check": "npm run format:check && npm run typecheck && npm run lint",
+        "opencode:critique": "node scripts/opencode-run.mjs critique",
+        "opencode:review": "node scripts/opencode-run.mjs review",
         "prepare": "node -e \"try { require('child_process').execSync('git config core.hooksPath .githooks', { stdio: 'ignore' }) } catch (e) {}\""
     },
     "devDependencies": {

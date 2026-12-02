@@ -141,6 +141,17 @@ export default [
         },
     },
     {
+        // Node.js tooling scripts (ESM)
+        files: ['scripts/**/*.mjs'],
+        languageOptions: {
+            ecmaVersion: 2022,
+            sourceType: 'module',
+            globals: {
+                ...globals.node,
+            },
+        },
+    },
+    {
         // Test files use ESM and Node.js APIs; source globals are loaded via eval
         files: ['tests/**/*.js'],
         languageOptions: {
