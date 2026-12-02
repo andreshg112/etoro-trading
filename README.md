@@ -18,9 +18,9 @@ An autonomous swing-trading bot built on **Google Apps Script** that connects **
 
 I built this project to test a straightforward question: *Can an LLM autonomously trade and make money on eToro?*
 
-I started the experiment on February 23, 2026, with \$100,000 in virtual cash. Over more than 7 months of continuous execution (through October 2026), the bot initially lost ~\$10,000 during early intraday iterations due to broker spreads and execution friction. After pivoting to a swing-trading approach with mandatory stop-loss/take-profit guards, the account recovered back to ~\$99,400 (essentially break-even).
+I started the experiment on February 23, 2026, with \$100,000 in virtual cash. During early intraday iterations, the bot lost ~\$10,000 due to broker spreads and execution friction. After pivoting to a swing-trading approach with stop-loss/take-profit guards, the account temporarily recovered near break-even (~\$99,400 in October 2026), before drifting lower again; as a point-in-time snapshot as of December 2026 (9+ months of execution, not a live tracked metric), the virtual portfolio sits around ~\$93,000 (~-7% overall).
 
-Because I still do not trust this enough to risk real capital, it continues running purely in DEMO mode (which costs virtually nothing to operate on Google Apps Script). I am open-sourcing the codebase to share the setup, gather feedback, and show how you can build automated pipelines on Google Apps Script with zero server costs—and how to wrap autonomous LLM execution in deterministic risk and engineering guardrails.
+Because the results are still "not yet" ready for real capital, the bot continues running purely in DEMO mode (which costs virtually nothing to operate on Google Apps Script). I am open-sourcing the codebase to share the setup, report honest outcomes, and show how you can wrap autonomous LLM execution in deterministic risk and engineering guardrails with zero server costs.
 
 ---
 
@@ -75,7 +75,7 @@ Because I still do not trust this enough to risk real capital, it continues runn
 - **Swing-Trading Focus**: Designed for multi-day holding periods (targeting 5%–10% profit margins) to overcome broker spreads.
 - **Deterministic Risk Management (`validateBuyRiskGuards`)**:
   - Enforces a strict **10% single-trade allocation cap** and **cumulative cash tracking** across all `BUY` orders in a cycle (never trusting prompt compliance alone).
-  - Verifies `instrumentMap` (`WATCHLIST`) membership and valid **Stop-Loss / Take-Profit** brackets (`stopLossRate < live ask < takeProfitRate`) before calling eToro.
+  - Verifies `instrumentMap` (`WATCHLIST`) membership and valid **Stop-Loss / Take-Profit** brackets (`stopLossRate < latest fetched ask < takeProfitRate`) before calling eToro.
 - **Anti-Corruption Layer (`Validator.js`)**: Fail-fast schema validation inspects all third-party eToro payloads and Gemini JSON outputs before execution.
 - **Market Hours Guard**: Automatically skips execution when US markets are closed (weekends and outside 09:30–16:00 ET).
 - **Incident Notifications**: Automatically sends email alerts to the script owner on execution errors or API warnings using Apps Script's `MailApp`.
