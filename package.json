@@ -2,6 +2,7 @@
     "type": "module",
     "scripts": {
         "test": "node tests/index.js",
+        "test:arch": "node tests/Arch.test.js",
         "test:watch": "node --watch tests/index.js",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
