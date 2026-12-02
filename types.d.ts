@@ -200,5 +200,5 @@ interface BuyRiskContext {
     availableCash: number
     remainingCash: number
     instrumentMap: InstrumentMap
-    marketRate?: EtoroRate
+    marketRate: EtoroRate | undefined
 }
