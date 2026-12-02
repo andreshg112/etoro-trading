@@ -167,6 +167,8 @@ function runTests() {
                 'README.md',
                 '.clasp.json',
                 '.clasprc.json',
+                '.env',
+                '.env.*',
             ]) {
                 assert(lines.includes(required), `.claspignore missing exclusion: ${required}`)
             }

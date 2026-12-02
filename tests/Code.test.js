@@ -353,6 +353,35 @@ function runTests() {
             assertContains(getLogText(), 'Instrument mismatch or unmapped symbol')
         })
 
+        it('Should block BUY when live marketRate is missing for instrument', () => {
+            resetMocks()
+            registerMockResponse('demo/market-open-orders', 200, { orderForOpen: { orderID: 999 } })
+
+            executeDecision(
+                {
+                    analysis: 'Missing rate',
+                    actions: [
+                        {
+                            type: 'BUY',
+                            symbol: 'VOO',
+                            instrumentId: 1234,
+                            amount: 500,
+                            stopLossRate: 480,
+                            takeProfitRate: 520,
+                            reason: 'Rate omitted',
+                        },
+                    ],
+                },
+                [],
+                { VOO: 1234 },
+                10000,
+                { rates: [] },
+            )
+
+            assertEqual(capturedRequests.length, 0)
+            assertContains(getLogText(), 'Missing or invalid live market ask rate')
+        })
+
         it('Should track cumulative remainingCash across sequential BUYs', () => {
             resetMocks()
             registerMockResponse('demo/market-open-orders', 200, { orderForOpen: { orderID: 999 } })

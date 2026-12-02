@@ -849,25 +849,6 @@ function runTests() {
                 validContext,
             )
         })
-
-        it('Should accept valid BUY when marketRate is omitted (still enforcing SL < TP)', () => {
-            validateBuyRiskGuards(
-                {
-                    type: 'BUY',
-                    symbol: 'VOO',
-                    instrumentId: 1234,
-                    amount: 500,
-                    stopLossRate: 480,
-                    takeProfitRate: 520,
-                    reason: 'No live rate provided',
-                },
-                {
-                    availableCash: 10000,
-                    remainingCash: 10000,
-                    instrumentMap: { VOO: 1234 },
-                },
-            )
-        })
     })
 
     describe('validateBuyRiskGuards — failing cases', () => {
@@ -1002,6 +983,50 @@ function runTests() {
                         },
                     ),
                 'strictly less than takeProfitRate',
+            )
+        })
+
+        it('Should reject BUY when marketRate is missing or ask is invalid', () => {
+            assertThrows(
+                () =>
+                    validateBuyRiskGuards(
+                        {
+                            type: 'BUY',
+                            symbol: 'VOO',
+                            instrumentId: 1234,
+                            amount: 500,
+                            stopLossRate: 480,
+                            takeProfitRate: 520,
+                            reason: 'Missing marketRate',
+                        },
+                        {
+                            availableCash: 10000,
+                            remainingCash: 10000,
+                            instrumentMap: { VOO: 1234 },
+                        },
+                    ),
+                'Missing or invalid live market ask rate',
+            )
+            assertThrows(
+                () =>
+                    validateBuyRiskGuards(
+                        {
+                            type: 'BUY',
+                            symbol: 'VOO',
+                            instrumentId: 1234,
+                            amount: 500,
+                            stopLossRate: 480,
+                            takeProfitRate: 520,
+                            reason: 'Non-positive ask',
+                        },
+                        {
+                            availableCash: 10000,
+                            remainingCash: 10000,
+                            instrumentMap: { VOO: 1234 },
+                            marketRate: { instrumentID: 1234, ask: 0, bid: 0, lastExecution: 0 },
+                        },
+                    ),
+                'Missing or invalid live market ask rate',
             )
         })
 

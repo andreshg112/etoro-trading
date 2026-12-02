@@ -7,6 +7,8 @@
 .clasprc.json
 .clasp.json.example
 .editorconfig
+.env
+.env.*
 .prettierignore
 .prettierrc.json
 AGENTS.md

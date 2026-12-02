@@ -308,7 +308,7 @@ function validateGeminiDecision(decision) {
  * Prevents oversized positions (>10% of availableCash), overspending cumulative cash,
  * unmapped/hallucinated instruments, and invalid stop-loss / take-profit brackets.
  * @param {GeminiAction} action - Parsed BUY action from Gemini
- * @param {BuyRiskContext} context - Live cash, instrument map, and optional market rate
+ * @param {BuyRiskContext} context - Live cash, instrument map, and market rate
  * @returns {void}
  */
 function validateBuyRiskGuards(action, context) {
@@ -394,29 +394,34 @@ function validateBuyRiskGuards(action, context) {
         )
     }
     if (
-        context.marketRate &&
-        typeof context.marketRate.ask === 'number' &&
-        Number.isFinite(context.marketRate.ask) &&
-        context.marketRate.ask > 0
+        !context.marketRate ||
+        typeof context.marketRate.ask !== 'number' ||
+        !Number.isFinite(context.marketRate.ask) ||
+        context.marketRate.ask <= 0
     ) {
-        if (action.stopLossRate >= context.marketRate.ask) {
-            throw new Error(
-                'RISK GUARD REJECTED — stopLossRate (' +
-                    action.stopLossRate +
-                    ') must be below live ask (' +
-                    context.marketRate.ask +
-                    ').',
-            )
-        }
-        if (action.takeProfitRate <= context.marketRate.ask) {
-            throw new Error(
-                'RISK GUARD REJECTED — takeProfitRate (' +
-                    action.takeProfitRate +
-                    ') must be above live ask (' +
-                    context.marketRate.ask +
-                    ').',
-            )
-        }
+        throw new Error(
+            'RISK GUARD REJECTED — Missing or invalid live market ask rate for "' +
+                action.symbol +
+                '".',
+        )
+    }
+    if (action.stopLossRate >= context.marketRate.ask) {
+        throw new Error(
+            'RISK GUARD REJECTED — stopLossRate (' +
+                action.stopLossRate +
+                ') must be below live ask (' +
+                context.marketRate.ask +
+                ').',
+        )
+    }
+    if (action.takeProfitRate <= context.marketRate.ask) {
+        throw new Error(
+            'RISK GUARD REJECTED — takeProfitRate (' +
+                action.takeProfitRate +
+                ') must be above live ask (' +
+                context.marketRate.ask +
+                ').',
+        )
     }
 }
 
