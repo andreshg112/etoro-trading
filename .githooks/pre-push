@@ -2,12 +2,12 @@
 
 echo "🚀 Starting pre-push validations for etoro-trading..."
 
-# Initialize error flags
+# Check-only gate (matches .github/workflows/ci.yml without mutating files mid-push)
 ERR_CHECK=0
 ERR_TESTS=0
 
 echo ""
-echo "🔍 Running typecheck & ESLint (npm run check)..."
+echo "🔍 Running formatting, typecheck & ESLint (npm run check)..."
 npm run check || ERR_CHECK=1
 
 echo ""
@@ -25,7 +25,7 @@ if [ "$TOTAL_ERRORS" -gt 0 ]; then
     echo "🚨 PRE-PUSH FAILED: Summary of Errors"
     echo "=========================================="
 
-    [ $ERR_CHECK -eq 1 ] && echo "  ❌ Check: Typecheck or ESLint failed."
+    [ $ERR_CHECK -eq 1 ] && echo "  ❌ Check: Prettier, TypeScript typecheck, or ESLint failed. Run 'npm run format && npm run lint:fix' before committing."
     [ $ERR_TESTS -eq 1 ] && echo "  ❌ Tests: Unit tests failed."
 
     echo "=========================================="

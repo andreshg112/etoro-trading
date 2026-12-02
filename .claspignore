@@ -1,9 +1,15 @@
+.agents/**
 .git/**
 .github/**
 .githooks/**
 .gitignore
+.clasp.json
+.clasprc.json
 .clasp.json.example
 .editorconfig
+.env
+.env.*
+.prettierignore
 .prettierrc.json
 AGENTS.md
 LICENSE
@@ -14,4 +20,6 @@ node_modules/**
 package.json
 package-lock.json
 README.md
+scripts/**
 tests/**
+types.d.ts

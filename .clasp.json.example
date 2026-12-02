@@ -2,15 +2,8 @@
     "scriptId": "YOUR_APPS_SCRIPT_ID",
     "rootDir": "",
     "projectId": "YOUR_GCP_PROJECT_ID",
-    "scriptExtensions": [
-        ".js",
-        ".gs"
-    ],
-    "htmlExtensions": [
-        ".html"
-    ],
-    "jsonExtensions": [
-        ".json"
-    ],
+    "scriptExtensions": [".js", ".gs"],
+    "htmlExtensions": [".html"],
+    "jsonExtensions": [".json"],
     "filePushOrder": []
 }

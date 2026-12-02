@@ -304,6 +304,128 @@ function validateGeminiDecision(decision) {
 }
 
 /**
+ * Enforces deterministic risk guards for a single BUY action before order execution.
+ * Prevents oversized positions (>10% of availableCash), overspending cumulative cash,
+ * unmapped/hallucinated instruments, and invalid stop-loss / take-profit brackets.
+ * @param {GeminiAction} action - Parsed BUY action from Gemini
+ * @param {BuyRiskContext} context - Live cash, instrument map, and market rate
+ * @returns {void}
+ */
+function validateBuyRiskGuards(action, context) {
+    if (!action || typeof action !== 'object') {
+        throw new Error('RISK GUARD REJECTED — BUY action is missing or not an object.')
+    }
+    if (
+        !context ||
+        typeof context.availableCash !== 'number' ||
+        !Number.isFinite(context.availableCash) ||
+        typeof context.remainingCash !== 'number' ||
+        !Number.isFinite(context.remainingCash) ||
+        !context.instrumentMap ||
+        typeof context.instrumentMap !== 'object'
+    ) {
+        throw new Error(
+            'RISK GUARD REJECTED — Missing or invalid risk context (availableCash, remainingCash, instrumentMap).',
+        )
+    }
+    if (
+        typeof action.instrumentId !== 'number' ||
+        !Number.isFinite(action.instrumentId) ||
+        context.instrumentMap[action.symbol] !== action.instrumentId
+    ) {
+        throw new Error(
+            'RISK GUARD REJECTED — Instrument mismatch or unmapped symbol "' +
+                action.symbol +
+                '" (instrumentId: ' +
+                action.instrumentId +
+                ').',
+        )
+    }
+    if (
+        typeof action.amount !== 'number' ||
+        !Number.isFinite(action.amount) ||
+        action.amount <= 0
+    ) {
+        throw new Error(
+            'RISK GUARD REJECTED — BUY amount must be a finite positive number. Got: ' +
+                action.amount,
+        )
+    }
+
+    var maxSingleTrade = context.availableCash * 0.1
+    if (context.availableCash <= 0 || action.amount > maxSingleTrade + 1e-9) {
+        throw new Error(
+            'RISK GUARD REJECTED — BUY amount $' +
+                action.amount +
+                ' exceeds 10% of available cash ($' +
+                maxSingleTrade.toFixed(2) +
+                ').',
+        )
+    }
+    if (action.amount > context.remainingCash + 1e-9) {
+        throw new Error(
+            'RISK GUARD REJECTED — BUY amount $' +
+                action.amount +
+                ' exceeds remaining available cash ($' +
+                context.remainingCash.toFixed(2) +
+                ').',
+        )
+    }
+
+    if (
+        typeof action.stopLossRate !== 'number' ||
+        !Number.isFinite(action.stopLossRate) ||
+        action.stopLossRate <= 0 ||
+        typeof action.takeProfitRate !== 'number' ||
+        !Number.isFinite(action.takeProfitRate) ||
+        action.takeProfitRate <= 0
+    ) {
+        throw new Error(
+            'RISK GUARD REJECTED — BUY action requires finite positive stopLossRate and takeProfitRate.',
+        )
+    }
+    if (action.stopLossRate >= action.takeProfitRate) {
+        throw new Error(
+            'RISK GUARD REJECTED — stopLossRate (' +
+                action.stopLossRate +
+                ') must be strictly less than takeProfitRate (' +
+                action.takeProfitRate +
+                ').',
+        )
+    }
+    if (
+        !context.marketRate ||
+        typeof context.marketRate.ask !== 'number' ||
+        !Number.isFinite(context.marketRate.ask) ||
+        context.marketRate.ask <= 0
+    ) {
+        throw new Error(
+            'RISK GUARD REJECTED — Missing or invalid live market ask rate for "' +
+                action.symbol +
+                '".',
+        )
+    }
+    if (action.stopLossRate >= context.marketRate.ask) {
+        throw new Error(
+            'RISK GUARD REJECTED — stopLossRate (' +
+                action.stopLossRate +
+                ') must be below live ask (' +
+                context.marketRate.ask +
+                ').',
+        )
+    }
+    if (action.takeProfitRate <= context.marketRate.ask) {
+        throw new Error(
+            'RISK GUARD REJECTED — takeProfitRate (' +
+                action.takeProfitRate +
+                ') must be above live ask (' +
+                context.marketRate.ask +
+                ').',
+        )
+    }
+}
+
+/**
  * Normalizes a raw eToro position into our strict camelCase EtoroPosition shape.
  * Handles eToro's inconsistent casing (positionID/instrumentID) and nested PnL.
  * @param {RawEtoroPosition} p - Raw position from the API

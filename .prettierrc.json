@@ -2,6 +2,8 @@
     "$schema": "https://json.schemastore.org/prettierrc",
     "semi": false,
     "singleQuote": true,
+    "tabWidth": 4,
     "printWidth": 100,
-    "singleAttributePerLine": true
+    "singleAttributePerLine": true,
+    "endOfLine": "auto"
 }

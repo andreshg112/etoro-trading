@@ -65,7 +65,7 @@ export default [
                 'warn',
                 {
                     varsIgnorePattern:
-                        '^(validateEtoroSearch|validateEtoroRates|validateEtoroCandles|validateEtoroPortfolio|validateEtoroPositions|validateEtoroOpenOrder|validateEtoroCloseOrder|validateGeminiDecision|normalizePosition)$',
+                        '^(validateEtoroSearch|validateEtoroRates|validateEtoroCandles|validateEtoroPortfolio|validateEtoroPositions|validateEtoroOpenOrder|validateEtoroCloseOrder|validateGeminiDecision|validateBuyRiskGuards|normalizePosition)$',
                 },
             ],
         },
@@ -136,6 +136,18 @@ export default [
                 isMarketOpen: 'readonly',
                 logAndNotifyError: 'readonly',
                 logAndNotifyWarning: 'readonly',
+                validateBuyRiskGuards: 'readonly',
+            },
+        },
+    },
+    {
+        // Node.js tooling scripts (ESM)
+        files: ['scripts/**/*.mjs'],
+        languageOptions: {
+            ecmaVersion: 2022,
+            sourceType: 'module',
+            globals: {
+                ...globals.node,
             },
         },
     },
