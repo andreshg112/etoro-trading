@@ -1,0 +1,39 @@
+version: 2
+updates:
+    - package-ecosystem: 'npm'
+      directory: '/'
+      schedule:
+          interval: 'weekly'
+      open-pull-requests-limit: 5
+      cooldown:
+          default-days: 3
+      labels:
+          - 'dependencies'
+          - 'javascript'
+      groups:
+          npm-dev:
+              applies-to: 'version-updates'
+              dependency-type: 'development'
+              update-types:
+                  - 'minor'
+                  - 'patch'
+              patterns:
+                  - '*'
+
+    - package-ecosystem: 'github-actions'
+      directory: '/'
+      schedule:
+          interval: 'weekly'
+      open-pull-requests-limit: 5
+      cooldown:
+          default-days: 3
+      labels:
+          - 'dependencies'
+      groups:
+          actions-dependencies:
+              applies-to: 'version-updates'
+              update-types:
+                  - 'minor'
+                  - 'patch'
+              patterns:
+                  - '*'

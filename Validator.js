@@ -341,7 +341,11 @@ function validateBuyRiskGuards(action, context) {
                 ').',
         )
     }
-    if (typeof action.amount !== 'number' || !Number.isFinite(action.amount) || action.amount <= 0) {
+    if (
+        typeof action.amount !== 'number' ||
+        !Number.isFinite(action.amount) ||
+        action.amount <= 0
+    ) {
         throw new Error(
             'RISK GUARD REJECTED — BUY amount must be a finite positive number. Got: ' +
                 action.amount,

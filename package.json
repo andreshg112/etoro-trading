@@ -3,9 +3,12 @@
     "scripts": {
         "test": "node tests/index.js",
         "test:watch": "node --watch tests/index.js",
-        "lint": "npx eslint .",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "lint": "eslint .",
+        "lint:fix": "eslint . --fix",
         "typecheck": "tsc -p jsconfig.json --noEmit",
-        "check": "npm run typecheck && npm run lint",
+        "check": "npm run format:check && npm run typecheck && npm run lint",
         "prepare": "node -e \"try { require('child_process').execSync('git config core.hooksPath .githooks', { stdio: 'ignore' }) } catch (e) {}\""
     },
     "devDependencies": {
@@ -14,6 +17,7 @@
         "@types/node": "^25.3.0",
         "eslint": "^9.38.0",
         "globals": "^16.4.0",
+        "prettier": "^3.10.1",
         "typescript": "^5.9.3"
     }
 }

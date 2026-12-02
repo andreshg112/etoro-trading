@@ -8,19 +8,9 @@
         "module": "ESNext",
         "moduleResolution": "bundler",
         "skipLibCheck": true,
-        "types": [
-            "google-apps-script"
-        ],
-        "lib": [
-            "ES2020"
-        ]
+        "types": ["google-apps-script"],
+        "lib": ["ES2020"]
     },
-    "include": [
-        "*.js",
-        "types.d.ts"
-    ],
-    "exclude": [
-        "node_modules",
-        "tests"
-    ]
+    "include": ["*.js", "types.d.ts"],
+    "exclude": ["node_modules", "tests"]
 }
