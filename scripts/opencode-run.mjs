@@ -292,7 +292,6 @@ function main() {
                 ':(exclude).env*',
                 ':(exclude).clasp.json',
                 ':(exclude).clasprc.json',
-                ':(exclude)package-lock.json',
             ],
             { encoding: 'utf8' },
         )
@@ -306,7 +305,7 @@ function main() {
             ).trim()
             if (rawNames) {
                 console.log(
-                    `Only excluded files (lockfiles or sensitive paths) changed against ${opts.base}; skipping OpenCode review.`,
+                    `Only excluded credential/env files changed against ${opts.base}; skipping OpenCode review.`,
                 )
             } else {
                 console.log(`No diff against ${opts.base}; skipping OpenCode review.`)
